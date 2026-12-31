@@ -60,3 +60,9 @@ assert.strictEqual(t.items[0].due, null);
 assert.match(B.telegram(t, '/done ' + id, now), /Done/);
 assert.strictEqual(B.restore('{"version":1,"seq":0,"items":[],"projects":[],"chat":[]}').settings.briefing, '07:30');
 console.log('All v1.0 tests passed');
+
+const g = B.empty();
+assert.strictEqual(B.handle(g, 'Hello!', now).info.kind, 'chat');
+assert.strictEqual(B.handle(g, 'ሰላም', now).info.kind, 'chat');
+assert.strictEqual(g.items.length, 0);
+console.log('Greeting tests passed');

@@ -100,15 +100,29 @@ function send(text) {
   text = text.trim(); if (!text || broken) return;
   const now = Date.now(), res = Brain.handle(state, text, now);
   say('user', text, res.item && res.item.id);
-  say('assistant', res.reply, res.item && res.item.id);
+  // Commands and commitments get the app's own confirmation; everything else is Gemini's to answer.
+  const talk = native.hasKey() && !['done', 'project'].includes(res.info.kind);
+  const confirm = !talk || ['task', 'event', 'decision'].includes(res.info.kind);
+  if (confirm) say('assistant', res.reply, res.item && res.item.id);
   save(); render();
-  if (!native.hasKey()) { speak(res.reply); return; }
+  if (!talk) { speak(res.reply); return; }
   if (res.item && Brain.ETHIOPIC.test(text)) smartSort(res.item);
-  if (res.info.kind === 'done' || res.info.kind === 'project') { speak(res.reply); return; }
-  const hist = state.chat.slice(-9).filter((m, n, all) => n !== all.length - 1 && !m.error).map(m => ({role: m.role, content: m.text}));
+  converse(text, confirm ? '' : res.reply, res.item && res.item.id);
+}
+let thinking = 0, retry = null;
+function converse(text, fallback, item) {
+  const hist = state.chat.filter(m => !m.error).slice(-12).map(m => ({role: m.role, content: m.text}));
   while (hist.length && hist[0].role !== 'user') hist.shift();
-  ask(Brain.context(state, text, now), hist, false, (ok, reply) => {
-    say('assistant', reply); if (!ok) state.chat[state.chat.length - 1].error = true; else speak(reply);
+  while (hist.length && hist[hist.length - 1].role !== 'user') hist.pop();
+  retry = null; thinking++; render();
+  ask(Brain.context(state, text, Date.now()), hist, false, (ok, reply) => {
+    thinking--;
+    if (ok) { say('assistant', reply, item); speak(reply); }
+    else {
+      if (fallback) say('assistant', fallback, item);
+      say('assistant', reply); state.chat[state.chat.length - 1].error = true;
+      retry = () => { state.chat = state.chat.filter(m => !m.error); converse(text, '', item); };
+    }
     save(); if (tab === 'Companion') render();
   });
 }
@@ -184,6 +198,8 @@ function render() {
     state.chat.forEach(m => v.append(el('div', 'msg' + (m.role === 'user' ? ' me' : ''), m.text)));
     const last = state.chat.length && state.items.find(i => i.id === state.chat[state.chat.length - 1].item);
     if (last) v.append(card(last));
+    if (thinking) v.append(el('div', 'msg', 'Thinking…'));
+    if (retry) v.append(btn('Try again', retry));
     v.scrollTop = v.scrollHeight;
   } else if (tab === 'Memory') {
     const q = el('input'); q.placeholder = 'Search your memory'; q.value = query;

@@ -4,7 +4,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 final class Gemini {
-    static final String MODEL = "gemini-3.8-flash";
+    /** Tried in order; the lighter model covers for the main one when it is overloaded. */
+    private static final String[] MODELS = {"gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"};
 
     static final class Failure extends Exception {
         Failure(String message) { super(message); }
@@ -20,9 +21,21 @@ final class Gemini {
         JSONObject body = new JSONObject().put("contents", contents)
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", system))));
         if (json) body.put("generationConfig", new JSONObject().put("responseMimeType", "application/json"));
-        Http.Reply r = Http.post("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", body, key, 60000);
+        Http.Reply r = null;
+        java.io.IOException network = null;
+        for (int attempt = 0; attempt < MODELS.length; attempt++) {
+            if (attempt > 0) Thread.sleep(1500L * attempt);
+            try {
+                r = Http.post("https://generativelanguage.googleapis.com/v1beta/models/" + MODELS[attempt] + ":generateContent", body, key, 45000);
+                if (r.code != 429 && r.code < 500) break;
+            } catch (java.io.IOException e) {
+                network = e;
+            }
+        }
+        if (r == null) throw new Failure("Could not reach Gemini (" + network.getClass().getSimpleName() + "). Your message is saved.");
         if (r.code == 429) throw new Failure("Gemini's usage limit is reached. Try later. Your message is saved.");
-        if (r.code != 200) throw new Failure("Gemini is unavailable (error " + r.code + "). Your message is saved.");
+        if (r.code == 400 || r.code == 401 || r.code == 403) throw new Failure("Gemini rejected the request (error " + r.code + "). Check the API key in Settings. Your message is saved.");
+        if (r.code != 200) throw new Failure("Gemini is busy (error " + r.code + "). Tap Try again. Your message is saved.");
         JSONObject first = new JSONObject(r.body).optJSONArray("candidates") == null ? null
                 : new JSONObject(r.body).getJSONArray("candidates").optJSONObject(0);
         JSONObject content = first == null ? null : first.optJSONObject("content");
