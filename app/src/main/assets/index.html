@@ -119,7 +119,7 @@ function converse(text, fallback, item) {
     thinking--;
     if (ok) { say('assistant', reply, item); speak(reply); }
     else {
-      if (fallback) say('assistant', fallback, item);
+      if (fallback) { say('assistant', fallback, item); state.chat[state.chat.length - 1].error = true; }
       say('assistant', reply); state.chat[state.chat.length - 1].error = true;
       retry = () => { state.chat = state.chat.filter(m => !m.error); converse(text, '', item); };
     }
