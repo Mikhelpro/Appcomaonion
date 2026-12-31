@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.secondbrain'
+    compileSdk 35
+    defaultConfig { applicationId 'app.secondbrain'; minSdk 29; targetSdk 35; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName '1.0' }
+    // Fixed personal key so new builds install over old ones without wiping data. Keep the repo private.
+    signingConfigs { personal { storeFile file('personal.keystore'); storePassword 'android'; keyAlias 'personal'; keyPassword 'android' } }
+    buildTypes { release { signingConfig signingConfigs.personal } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

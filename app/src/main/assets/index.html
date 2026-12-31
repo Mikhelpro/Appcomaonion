@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+:root{--bg:#111315;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.09);--fg:#eceeea;--dim:#8d928c;--lime:#b7e35f}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 60% at 80% 0,#1c2117 0,var(--bg) 60%);color:var(--fg);font:15px/1.45 system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:16px 20px 8px;font-size:22px;font-weight:600}
+main{flex:1;overflow-y:auto;padding:8px 16px 16px}
+.card,.msg{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg:nth-last-child(-n+3){animation:in .22s ease-out}
+.msg{width:fit-content;max-width:86%}
+.me{margin-left:auto;background:rgba(183,227,95,.13);border-color:rgba(183,227,95,.25)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h2{font-size:12px;color:var(--lime);text-transform:uppercase;letter-spacing:.08em;margin:16px 4px 8px}
+small{display:block;color:var(--dim);margin-top:2px}
+button{font:inherit;color:var(--fg);background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:9px 14px;min-height:42px}
+button:active{transform:scale(.96)}
+.primary{background:var(--lime);color:#14170f;border:0;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+select,textarea{font:inherit;color:var(--fg);background:#1d201e;border:1px solid var(--line);border-radius:16px;padding:10px 14px;width:100%;margin-top:8px}
+input{min-width:0;color-scheme:dark;font:inherit;color:var(--fg);background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:11px 16px;width:100%;outline-color:var(--lime)}
+#composer{display:flex;gap:8px;padding:8px 12px}
+nav{display:flex;border-top:1px solid var(--line)}
+nav button{flex:1;border:0;background:none;color:var(--dim);border-radius:0;padding:14px 0}
+nav button.on{color:var(--lime)}
+.empty{color:var(--dim);text-align:center;padding:40px 20px}
+</style></head><body>
+<header id="title"></header><main id="view"></main>
+<form id="composer"><button type="button" id="lang"></button><button type="button" id="mic">Speak</button><input id="text" placeholder="Message" autocomplete="off"><button class="primary">Send</button></form>
+<nav id="nav"></nav>
+<script src="core.js"></script>
+<script>
+'use strict';
+const native = window.Native || { // browser fallback for testing only
+  load: () => localStorage.getItem('sb') || '', save: s => (localStorage.setItem('sb', s), true), schedule() {}, voice() {}, speak() {},
+  hasKey: () => false, setKey() {}, ask() {}, exportData() {}, importData() {}, calendar: () => '[]', allowCalendar() {}, addToCalendar() {},
+  telegramStatus: () => 'off', telegramConnect() {}, telegramStop() {}, telegramDone() {}
+};
+const $ = id => document.getElementById(id);
+const TABS = ['Companion', 'Memory', 'Life', 'Insights', 'Settings'];
+let tab = 'Companion', query = '', editing = null, state, broken = false;
+try { const raw = native.load(); state = raw ? Brain.restore(raw) : Brain.empty(); }
+catch (e) { broken = true; state = Brain.empty(); }
+
+function save() {
+  if (broken) return; // never overwrite data we failed to read
+  if (!native.save(JSON.stringify(state))) alert('Could not save. Export a backup from Settings.');
+  native.schedule(JSON.stringify(Brain.reminders(state, Date.now())));
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function btn(label, fn, cls) { const b = el('button', cls, label); b.type = 'button'; b.onclick = fn; return b; }
+function say(role, text, item) { state.chat.push({role, text, item}); state.chat = state.chat.slice(-200); }
+
+function card(i) {
+  const c = el('div', 'card', i.title);
+  if (i.project_row) return c;
+  c.appendChild(el('small', '', i.kind + (i.due ? ' · ' + Brain.when(i.due, i.timed) : '') + (i.status === 'done' ? ' · done' : '')));
+  const r = el('div', 'row');
+  const act = fn => () => { fn(); save(); render(); };
+  if (i.status === 'open') {
+    if (i.kind === 'task' || i.kind === 'event') r.append(
+      btn('Done', act(() => { i.status = 'done'; i.doneAt = Date.now(); }), 'primary'),
+      btn('Tomorrow', act(() => { const d = new Date(); d.setDate(d.getDate() + 1); const o = i.timed ? new Date(i.due) : null; d.setHours(o ? o.getHours() : 9, o ? o.getMinutes() : 0, 0, 0); i.due = d.getTime(); i.snoozed++; })));
+    else r.append(btn('Make task', act(() => { i.kind = 'task'; })));
+    if (i.kind === 'decision') r.append(btn('Still right', act(() => { i.created = Date.now(); })));
+  }
+  if (i.due && i.status === 'open') r.append(btn('Calendar', () => native.addToCalendar(i.title, String(i.due))));
+  r.append(btn('Edit', () => { editing = i.id; render(); }));
+  r.append(btn('Delete', () => { if (confirm('Delete this?')) act(() => {
+    state.items = state.items.filter(x => x !== i);
+    state.chat = state.chat.filter(m => m.item !== i.id && m.text !== i.text);
+  })(); }));
+  c.appendChild(r); return c;
+}
+
+const pending = {}; let asks = 0;
+function ask(system, messages, json, done) { pending[++asks] = done; native.ask(asks, system, JSON.stringify(messages), json); }
+
+/* Offline rules are weaker in Amharic, so let Gemini check how it was filed. */
+function smartSort(item) {
+  const before = item.kind + item.due;
+  const system = 'Classify the message. Return JSON {"kind":"task|event|decision|idea|thought|note","due":"YYYY-MM-DDTHH:mm or null"}. ' +
+    'Wishes and maybes are thoughts, never tasks. Amharic clock times use the Ethiopian clock; return international 24-hour local time. Now: ' + new Date(item.created).toString();
+  ask(system, [{role: 'user', content: item.text}], true, (ok, text) => {
+    if (!ok || item.edited || item.status !== 'open' || !state.items.includes(item)) return;
+    try {
+      const a = JSON.parse(text), due = a.due ? new Date(a.due).getTime() : null;
+      if (!['task','event','decision','idea','thought','note'].includes(a.kind) || Number.isNaN(due)) return;
+      item.kind = a.kind;
+      item.due = ['task','event'].includes(a.kind) ? due : null; item.timed = item.due !== null;
+      if (item.kind + item.due === before) return;
+      say('assistant', 'Re-filed as ' + item.kind + (item.due ? ', ' + Brain.when(item.due, true) : '') + '. Tap Edit if that is wrong.', item.id);
+      save(); if (tab === 'Companion') render();
+    } catch (e) { /* keep the offline result */ }
+  });
+}
+
+function send(text) {
+  text = text.trim(); if (!text || broken) return;
+  const now = Date.now(), res = Brain.handle(state, text, now);
+  say('user', text, res.item && res.item.id);
+  say('assistant', res.reply, res.item && res.item.id);
+  save(); render();
+  if (!native.hasKey()) { speak(res.reply); return; }
+  if (res.item && Brain.ETHIOPIC.test(text)) smartSort(res.item);
+  if (res.info.kind === 'done' || res.info.kind === 'project') { speak(res.reply); return; }
+  const hist = state.chat.slice(-9).filter((m, n, all) => n !== all.length - 1 && !m.error).map(m => ({role: m.role, content: m.text}));
+  while (hist.length && hist[0].role !== 'user') hist.shift();
+  ask(Brain.context(state, text, now), hist, false, (ok, reply) => {
+    say('assistant', reply); if (!ok) state.chat[state.chat.length - 1].error = true; else speak(reply);
+    save(); if (tab === 'Companion') render();
+  });
+}
+function speak(t) { if (state.settings.speak) native.speak(t); }
+window.onReply = (id, ok, text) => { const f = pending[id]; delete pending[id]; if (f) f(ok, text); };
+window.onVoice = t => { $('text').value = t; $('text').focus(); };
+window.onImport = json => {
+  try { const s = Brain.restore(json); if (!confirm('Replace everything with this backup?')) return; state = s; broken = false; save(); render(); }
+  catch (e) { alert('That file is not a Second Brain backup.'); }
+};
+window.onTelegram = (id, text) => {
+  if (broken) return;
+  const reply = Brain.telegram(state, text, Date.now());
+  if (!native.save(JSON.stringify(state))) return;
+  native.schedule(JSON.stringify(Brain.reminders(state, Date.now())));
+  native.telegramDone(String(id), reply);
+  if (!editing && tab !== 'Settings') render();
+};
+window.onRefresh = () => { if (!editing) render(); };
+
+function editor(v) {
+  const i = state.items.find(x => x.id === editing);
+  if (!i) { editing = null; return render(); }
+  const title = el('textarea'); title.value = i.title; title.rows = 3;
+  const pick = (options, value) => { const s = el('select'); options.forEach(([k, n]) => { const o = el('option', '', n); o.value = k; s.append(o); }); s.value = value; return s; };
+  const kind = pick(['task','event','decision','idea','thought','note'].map(k => [k, k]), i.kind);
+  const project = pick([['', 'No project'], ...state.projects.map(p => [String(p.id), p.name])], String(i.project || ''));
+  const due = el('input'); due.type = 'datetime-local'; due.style.marginTop = '8px';
+  const local = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  if (i.due) due.value = local(i.due);
+  const first = due.value;
+  const r = el('div', 'row');
+  r.append(btn('Save', () => {
+    Brain.edit(state, i.id, {title: title.value, kind: kind.value, project: +project.value || null,
+      due: due.value === first ? undefined : due.value ? new Date(due.value).getTime() : null});
+    editing = null; save(); render();
+  }, 'primary'), btn('Cancel', () => { editing = null; render(); }));
+  v.append(title, kind, project, due, r);
+}
+
+function list(v, items, none) { if (!items.length) v.append(el('div', 'empty', none)); items.forEach(i => v.append(card(i))); }
+
+function secret(placeholder) { const k = el('input'); k.type = 'password'; k.placeholder = placeholder; k.autocomplete = 'off'; k.style.marginBottom = '8px'; return k; }
+function row(...items) { const r = el('div', 'row'); r.append(...items); return r; }
+function settings(v) {
+  const s = state.settings, head = (t, note) => { v.append(el('h2', '', t)); if (note) v.append(el('div', 'card', note)); };
+  head('Gemini conversation', (native.hasKey() ? 'On. ' : 'Off. ') + 'When on, your messages, recent chat, open tasks, decisions and related memories are sent to Google. On the free tier Google may use them to improve its products. Paid usage is not used that way.');
+  const key = secret('Gemini API key');
+  v.append(key, row(btn('Save key', () => { if (key.value.trim()) { native.setKey(key.value.trim()); render(); } }, 'primary'), btn('Turn off', () => { native.setKey(''); render(); })));
+  head('Daily briefing and voice');
+  const time = el('input'); time.type = 'time'; time.value = s.briefing; time.onchange = () => { s.briefing = time.value; save(); };
+  v.append(time, row(btn(s.speak ? 'Spoken replies: on' : 'Spoken replies: off', () => { s.speak = !s.speak; save(); render(); })));
+  const status = native.telegramStatus();
+  head('Telegram', 'Status: ' + status + '\nMessages and reminders pass through Telegram servers. Create a bot with @BotFather and paste its token.');
+  const token = secret('Bot token');
+  v.append(token, row(btn('Connect', () => { if (token.value.trim()) { native.telegramConnect(token.value.trim()); render(); } }, 'primary'), btn('Disconnect', () => { native.telegramStop(); render(); }), btn('Refresh status', render)));
+  head('Encrypted backup', 'Use a passphrase of at least 8 characters. It cannot be recovered if you forget it.');
+  const pass = secret('Backup passphrase');
+  const go = fn => () => pass.value.length < 8 ? alert('Use at least 8 characters.') : fn(pass.value);
+  v.append(pass, row(btn('Export', go(p => native.exportData(p)), 'primary'), btn('Restore', go(p => native.importData(p)))));
+}
+
+function render() {
+  const v = $('view'); v.textContent = '';
+  $('title').textContent = editing ? 'Edit' : tab;
+  $('lang').textContent = state.settings.lang === 'am-ET' ? 'አማ' : 'EN';
+  $('composer').style.display = tab === 'Companion' && !editing ? 'flex' : 'none';
+  [...$('nav').children].forEach(b => b.className = b.textContent === tab ? 'on' : '');
+  if (broken) v.append(el('div', 'card', 'Your saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.'));
+  if (editing) editor(v);
+  else if (tab === 'Companion') {
+    if (!state.chat.length) v.append(el('div', 'empty', 'Try "Remind me to call Sara tomorrow at 3pm" or "Maybe I should start a newsletter".'));
+    state.chat.forEach(m => v.append(el('div', 'msg' + (m.role === 'user' ? ' me' : ''), m.text)));
+    const last = state.chat.length && state.items.find(i => i.id === state.chat[state.chat.length - 1].item);
+    if (last) v.append(card(last));
+    v.scrollTop = v.scrollHeight;
+  } else if (tab === 'Memory') {
+    const q = el('input'); q.placeholder = 'Search your memory'; q.value = query;
+    const out = el('div'); out.style.marginTop = '12px';
+    const draw = () => { out.textContent = ''; list(out, query ? Brain.search(state, query, 30) : state.items.slice(-50).reverse(), 'Nothing here yet.'); };
+    q.oninput = () => { query = q.value; draw(); };
+    v.append(q, out); draw();
+  } else if (tab === 'Life') {
+    const open = state.items.filter(i => (i.kind === 'task' || i.kind === 'event') && i.status === 'open').sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
+    v.append(el('h2', '', 'Open')); list(v, open, 'Nothing open.');
+    v.append(el('h2', '', 'Phone calendar, next 7 days'));
+    const cal = JSON.parse(native.calendar());
+    if (cal === null) v.append(btn('Show my calendar', () => native.allowCalendar()));
+    else if (!cal.length) v.append(el('div', 'card', 'No events.'));
+    else cal.forEach(e => { const c = el('div', 'card', e.title); c.append(el('small', '', e.allDay ? new Date(e.at).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'}) + ', all day' : Brain.when(e.at, true))); v.append(c); });
+    if (state.projects.length) v.append(el('h2', '', 'Projects'));
+    state.projects.forEach(p => { const c = el('div', 'card', p.name); c.append(el('small', '', state.items.filter(i => i.project === p.id).length + ' filed')); c.onclick = () => { query = p.name; tab = 'Memory'; render(); }; v.append(c); });
+    const dec = state.items.filter(i => i.kind === 'decision').reverse();
+    if (dec.length) { v.append(el('h2', '', 'Decisions')); list(v, dec, ''); }
+  } else if (tab === 'Insights') {
+    const ins = Brain.insights(state, Date.now());
+    if (!ins.length) v.append(el('div', 'empty', 'All clear. Insights appear as you use the app.'));
+    ins.forEach(g => { v.append(el('h2', '', g.title)); g.items.forEach(i => v.append(card(i))); });
+  } else {
+    settings(v);
+  }
+}
+TABS.forEach(t => $('nav').append(btn(t, () => { tab = t; editing = null; render(); })));
+$('composer').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; send(t); };
+$('mic').onclick = () => native.voice(state.settings.lang);
+$('lang').onclick = () => { state.settings.lang = state.settings.lang === 'am-ET' ? 'en-US' : 'am-ET'; save(); render(); };
+if (!broken) native.schedule(JSON.stringify(Brain.reminders(state, Date.now())));
+render();
+</script></body></html>

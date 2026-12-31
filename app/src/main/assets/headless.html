@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'">
+<script src="core.js"></script>
+<script>
+function run(id, text) {
+  const raw = Native.load(), state = raw ? Brain.restore(raw) : Brain.empty();
+  const reply = Brain.telegram(state, text, Date.now());
+  if (!Native.save(JSON.stringify(state))) return;
+  Native.schedule(JSON.stringify(Brain.reminders(state, Date.now())));
+  Native.telegramDone(String(id), reply);
+}
+</script>
