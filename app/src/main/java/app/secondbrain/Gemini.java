@@ -30,11 +30,14 @@ final class Gemini {
                 if (r.code != 429 && r.code < 500) break;
             } catch (java.io.IOException e) {
                 network = e;
+                if (e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException) break;
             }
         }
-        if (r == null) throw new Failure(network instanceof java.net.UnknownHostException
-                ? "I couldn't connect to Google. Check that this app may use mobile data and Wi-Fi, then try again. Your message is saved."
-                : "The connection dropped (" + network.getClass().getSimpleName() + "). Your message is saved.");
+        if (r == null) {
+            // "OFFLINE" tells the screen to carry on with its own reply.
+            if (network instanceof java.net.UnknownHostException || network instanceof java.net.ConnectException) throw new Failure("OFFLINE");
+            throw new Failure("The connection dropped (" + network.getClass().getSimpleName() + "). Your message is saved.");
+        }
         if (r.code == 429) throw new Failure("Gemini's usage limit is reached. Try later. Your message is saved.");
         if (r.code == 400 || r.code == 401 || r.code == 403) throw new Failure("Gemini rejected the request (error " + r.code + "). Check the API key in Settings. Your message is saved.");
         if (r.code != 200) throw new Failure("Gemini is busy (error " + r.code + "). Tap Try again. Your message is saved.");

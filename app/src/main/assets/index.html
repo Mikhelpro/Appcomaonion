@@ -158,7 +158,7 @@ function send(text) {
   if (res.item && Brain.ETHIOPIC.test(text)) smartSort(res.item);
   converse(text, confirm ? '' : res.reply, res.item && res.item.id);
 }
-let thinking = 0, retry = null;
+let thinking = 0, retry = null, offline = false;
 function converse(text, fallback, item) {
   const hist = state.chat.filter(m => !m.error).slice(-12).map(m => ({role: m.role, content: m.text}));
   while (hist.length && hist[0].role !== 'user') hist.shift();
@@ -166,7 +166,11 @@ function converse(text, fallback, item) {
   retry = null; thinking++; render();
   ask(Brain.context(state, text, Date.now()), hist, false, (ok, reply) => {
     thinking--;
-    if (ok) { say('assistant', reply, item); speak(reply); }
+    offline = reply === 'OFFLINE';
+    if (offline) {
+      if (fallback) say('assistant', "I'm offline, so this is from your phone only. " + fallback, item);
+      retry = null; if (fallback) speak(fallback);
+    } else if (ok) { say('assistant', reply, item); speak(reply); }
     else {
       if (fallback) { say('assistant', fallback, item); state.chat[state.chat.length - 1].error = true; }
       say('assistant', reply); state.chat[state.chat.length - 1].error = true;
@@ -221,6 +225,10 @@ function settings(v) {
   head('Conversation', (native.hasKey() ? 'Gemini is on. ' : 'Add a Gemini key so I can talk with you properly. ') + 'Your messages, recent chat, tasks, decisions and related memories are sent to Google. On the free tier Google may use them to improve its products.');
   const key = secret('Gemini API key');
   v.append(key, row(btn('Save key', () => { if (key.value.trim()) { native.setKey(key.value.trim()); render(); } }, 'primary'), btn('Turn off', () => { native.setKey(''); render(); })));
+  head('About you', 'Your name, work, goals, the people who matter. I use this in every conversation, and it is sent to Google when Gemini is on.');
+  const about = el('textarea'); about.rows = 5; about.value = s.about || ''; about.setAttribute('aria-label', 'About you'); about.placeholder = 'My name is ... I run ... This year I want to ...';
+  const saveAbout = btn('Save', () => { s.about = about.value.trim().slice(0, 4000); save(); saveAbout.textContent = 'Saved'; }, 'primary');
+  v.append(about, row(saveAbout));
   head('Your morning', 'When should I send your daily briefing?');
   const time = el('input'); time.type = 'time'; time.value = s.briefing; time.onchange = () => { s.briefing = time.value; save(); };
   v.append(time, row(btn(s.speak ? 'Spoken replies are on' : 'Spoken replies are off', () => { s.speak = !s.speak; save(); render(); })));
@@ -239,7 +247,7 @@ function render() {
   const v = $('view'), keep = v.scrollTop, where = tab + editing; v.textContent = '';
   const open = Brain.openTasks(state), today = open.filter(i => i.due && new Date(i.due).toDateString() === new Date().toDateString()).length;
   $('title').textContent = editing ? 'Edit' : tab === 'Companion' ? greeting() : tab;
-  $('status').textContent = thinking ? 'Thinking' : tab !== 'Companion' || editing ? '' : today ? today + (today === 1 ? ' thing' : ' things') + ' for today' : open.length ? open.length + ' open, nothing due today' : 'Your day is clear';
+  $('status').textContent = thinking ? 'Thinking' : offline && tab === 'Companion' && !editing ? 'Offline. Still saving and reminding.' : tab !== 'Companion' || editing ? '' : today ? today + (today === 1 ? ' thing' : ' things') + ' for today' : open.length ? open.length + ' open, nothing due today' : 'Your day is clear';
   document.body.className = thinking ? 'busy' : '';
   $('lang').textContent = state.settings.lang === 'am-ET' ? 'አማ' : 'EN';
   $('composer').style.display = tab === 'Companion' && !editing ? 'flex' : 'none';

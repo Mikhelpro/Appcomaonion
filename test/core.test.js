@@ -71,3 +71,11 @@ const q = B.empty();
 B.handle(q, 'Remind me to call Sara tomorrow at 3pm', now);
 assert.strictEqual(q.items[0].title, 'Call Sara');
 console.log('Title test passed');
+
+const k = B.empty();
+assert.match(B.handle(k, 'how could the ai knows abt me ?', now).reply, /only know what you tell me/);
+k.settings.about = 'I run a coffee shop';
+assert.match(B.handle(k, 'What do you know about me?', now).reply, /coffee shop/);
+assert.match(B.context(k, 'hello', now), /coffee shop/);
+assert.strictEqual(k.items.length, 0);
+console.log('About-you tests passed');
