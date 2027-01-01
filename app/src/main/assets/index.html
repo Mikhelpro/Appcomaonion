@@ -2,32 +2,63 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
 <style>
-:root{--bg:#111315;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.09);--fg:#eceeea;--dim:#8d928c;--lime:#b7e35f}
+:root{--bg:#1a1c1e;--raise:#24272a;--high:#2e3235;--ink:#f1f0ec;--mute:#a0a29d;--lime:#bfe36b;--line:rgba(255,255,255,.075)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(120% 60% at 80% 0,#1c2117 0,var(--bg) 60%);color:var(--fg);font:15px/1.45 system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
-header{padding:16px 20px 8px;font-size:22px;font-weight:600}
-main{flex:1;overflow-y:auto;padding:8px 16px 16px}
-.card,.msg{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg:nth-last-child(-n+3){animation:in .22s ease-out}
-.msg{width:fit-content;max-width:86%}
-.me{margin-left:auto;background:rgba(183,227,95,.13);border-color:rgba(183,227,95,.25)}
-@keyframes in{from{opacity:0;transform:translateY(8px)}}
-h2{font-size:12px;color:var(--lime);text-transform:uppercase;letter-spacing:.08em;margin:16px 4px 8px}
-small{display:block;color:var(--dim);margin-top:2px}
-button{font:inherit;color:var(--fg);background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:9px 14px;min-height:42px}
-button:active{transform:scale(.96)}
-.primary{background:var(--lime);color:#14170f;border:0;font-weight:600}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-select,textarea{font:inherit;color:var(--fg);background:#1d201e;border:1px solid var(--line);border-radius:16px;padding:10px 14px;width:100%;margin-top:8px}
-input{min-width:0;color-scheme:dark;font:inherit;color:var(--fg);background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:11px 16px;width:100%;outline-color:var(--lime)}
-#composer{display:flex;gap:8px;padding:8px 12px}
-nav{display:flex;border-top:1px solid var(--line)}
-nav button{flex:1;border:0;background:none;color:var(--dim);border-radius:0;padding:14px 0}
-nav button.on{color:var(--lime)}
-.empty{color:var(--dim);text-align:center;padding:40px 20px}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{border:0;background:var(--high);border-radius:14px;padding:10px 16px;min-height:44px;transition:transform .12s,background .2s}
+button:active{transform:scale(.95)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;align-items:center;gap:14px;padding:16px 20px 12px}
+h1{font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+#status{font-size:13px;color:var(--mute)}
+.orb{width:42px;height:42px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#f4ffd6,var(--lime) 38%,#5d7c2a 72%,#2c3a1a);box-shadow:0 0 22px rgba(191,227,107,.28)}
+.busy .orb{animation:breathe 1.1s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.14);box-shadow:0 0 34px rgba(191,227,107,.6)}}
+main{flex:1;overflow-y:auto;padding:6px 18px 20px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 18px}
+.them{max-width:94%;font-size:17px;line-height:1.6}
+.me{margin-left:auto;width:fit-content;max-width:84%;background:var(--high);padding:11px 16px;border-radius:22px 22px 6px 22px}
+.problem{color:var(--mute);font-size:14px;border-left:2px solid #d9a85b;padding-left:12px}
+.new{animation:rise .25s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.card{background:var(--raise);border-radius:18px;margin-bottom:10px;overflow:hidden}
+.top{display:flex;align-items:flex-start;gap:12px;padding:14px}
+.body{flex:1;min-width:0;background:none;text-align:left;padding:0;min-height:0;overflow-wrap:anywhere}
+.meta{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.meta.late{color:#e9b266}
+.check{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;border:2px solid var(--mute);background:none;position:relative}
+.check::after{content:"";position:absolute;inset:-11px}
+.mark{width:26px;height:26px;display:grid;place-items:center;color:var(--lime)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+.actions button{font-size:14px;min-height:40px;padding:8px 14px}
+.primary{background:var(--lime);color:#172008;font-weight:600}
+h2{font-size:18px;font-weight:600;margin:22px 2px 10px}
+h2:first-child{margin-top:4px}
+.note{color:var(--mute);font-size:14px;margin:0 2px 12px;white-space:pre-wrap}
+.hero{padding:7vh 2px 20px}
+.hero p{font-size:30px;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin-bottom:26px}
+.hero button{display:block;width:100%;text-align:left;background:none;border:1px solid var(--line);color:var(--mute);margin-bottom:10px;padding:13px 16px}
+.empty{color:var(--mute);padding:22px 2px}
+input,select,textarea{width:100%;min-width:0;color-scheme:dark;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin-bottom:10px}
+#composer{display:flex;align-items:flex-end;gap:8px;padding:6px 12px 10px}
+.pill{flex:1;display:flex;align-items:center;background:var(--raise);border:1px solid var(--line);border-radius:26px;padding:3px 4px;min-width:0}
+.pill:focus-within{border-color:rgba(191,227,107,.55)}
+.pill input{border:0;background:none;margin:0;outline:0;padding:11px 6px}
+.icon{background:none;width:44px;padding:0;display:grid;place-items:center;color:var(--mute);flex:none}
+#lang{font-size:13px;font-weight:600}
+#send{width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
+nav{display:flex;padding:4px 6px 8px;border-top:1px solid var(--line)}
+nav button{flex:1;background:none;color:var(--mute);padding:4px 0;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{padding:3px 16px;border-radius:99px;display:flex}
+nav button.on{color:var(--ink)}
+nav button.on span{background:rgba(191,227,107,.16);color:var(--lime)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header id="title"></header><main id="view"></main>
-<form id="composer"><button type="button" id="lang"></button><button type="button" id="mic">Speak</button><input id="text" placeholder="Message" autocomplete="off"><button class="primary">Send</button></form>
+<header><div class="orb" aria-hidden="true"></div><div><h1 id="title"></h1><div id="status"></div></div></header>
+<main id="view"></main>
+<form id="composer"><div class="pill"><button type="button" class="icon" id="lang" aria-label="Voice language"></button><input id="text" placeholder="Tell me anything" autocomplete="off"><button type="button" class="icon" id="mic" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><button class="primary" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
 <nav id="nav"></nav>
 <script src="core.js"></script>
 <script>
@@ -52,20 +83,38 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 function btn(label, fn, cls) { const b = el('button', cls, label); b.type = 'button'; b.onclick = fn; return b; }
 function say(role, text, item) { state.chat.push({role, text, item}); state.chat = state.chat.slice(-200); }
 
+const ICONS = {
+  Companion: 'M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.5a8.4 8.4 0 1 1 16-4z',
+  Memory: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  Life: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 3v4M16 3v4M8 14l3 3 5-6',
+  Insights: 'M12 3a6 6 0 0 0-4 10.5c1 1 1.5 2 1.5 3.5h5c0-1.500 .5-2.500 1.5-3.5A6 6 0 0 0 12 3zM9.500 21h5',
+  Settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4'
+};
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); path.setAttribute('d', ICONS[name]); svg.append(path); return svg;
+}
+let expanded = null;
 function card(i) {
-  const c = el('div', 'card', i.title);
-  if (i.project_row) return c;
-  c.appendChild(el('small', '', i.kind + (i.due ? ' · ' + Brain.when(i.due, i.timed) : '') + (i.status === 'done' ? ' · done' : '')));
-  const r = el('div', 'row');
+  const c = el('div', 'card'), top = el('div', 'top'); c.append(top);
+  if (i.project_row) { top.append(el('div', 'body', i.title)); return c; }
   const act = fn => () => { fn(); save(); render(); };
+  const doable = (i.kind === 'task' || i.kind === 'event') && i.status === 'open';
+  if (doable) { const done = btn('', act(() => { i.status = 'done'; i.doneAt = Date.now(); }), 'check'); done.setAttribute('aria-label', 'Mark done'); top.append(done); }
+  else { const m = el('span', 'mark', i.status === 'done' ? '✓' : ''); if (i.status !== 'done') m.append(icon(i.kind === 'idea' || i.kind === 'thought' ? 'Insights' : 'Companion')); top.append(m); }
+  const body = btn('', () => { expanded = expanded === i.id ? null : i.id; render(); }, 'body');
+  body.setAttribute('aria-expanded', expanded === i.id);
+  const name = i.kind[0].toUpperCase() + i.kind.slice(1);
+  body.append(el('span', '', i.title), el('span', 'meta' + (doable && i.due && i.due < Date.now() ? ' late' : ''), i.due ? Brain.friendly(i.due, i.timed, Date.now()) : name));
+  top.append(body);
+  if (expanded !== i.id) return c;
+  const r = el('div', 'actions');
   if (i.status === 'open') {
-    if (i.kind === 'task' || i.kind === 'event') r.append(
-      btn('Done', act(() => { i.status = 'done'; i.doneAt = Date.now(); }), 'primary'),
-      btn('Tomorrow', act(() => { const d = new Date(); d.setDate(d.getDate() + 1); const o = i.timed ? new Date(i.due) : null; d.setHours(o ? o.getHours() : 9, o ? o.getMinutes() : 0, 0, 0); i.due = d.getTime(); i.snoozed++; })));
-    else r.append(btn('Make task', act(() => { i.kind = 'task'; })));
+    if (doable) r.append(btn('Move to tomorrow', act(() => { const d = new Date(); d.setDate(d.getDate() + 1); const o = i.timed ? new Date(i.due) : null; d.setHours(o ? o.getHours() : 9, o ? o.getMinutes() : 0, 0, 0); i.due = d.getTime(); i.snoozed++; })));
+    else r.append(btn('Make it a task', act(() => { i.kind = 'task'; })));
     if (i.kind === 'decision') r.append(btn('Still right', act(() => { i.created = Date.now(); })));
+    if (i.due) r.append(btn('Add to calendar', () => native.addToCalendar(i.title, String(i.due))));
   }
-  if (i.due && i.status === 'open') r.append(btn('Calendar', () => native.addToCalendar(i.title, String(i.due))));
   r.append(btn('Edit', () => { editing = i.id; render(); }));
   r.append(btn('Delete', () => { if (confirm('Delete this?')) act(() => {
     state.items = state.items.filter(x => x !== i);
@@ -165,69 +214,78 @@ function editor(v) {
 
 function list(v, items, none) { if (!items.length) v.append(el('div', 'empty', none)); items.forEach(i => v.append(card(i))); }
 
-function secret(placeholder) { const k = el('input'); k.type = 'password'; k.placeholder = placeholder; k.autocomplete = 'off'; k.style.marginBottom = '8px'; return k; }
-function row(...items) { const r = el('div', 'row'); r.append(...items); return r; }
+function secret(placeholder) { const k = el('input'); k.type = 'password'; k.placeholder = placeholder; k.autocomplete = 'off'; k.setAttribute('aria-label', placeholder); return k; }
+function row(...items) { const r = el('div', 'actions'); r.style.padding = '0 0 6px'; r.append(...items); return r; }
 function settings(v) {
-  const s = state.settings, head = (t, note) => { v.append(el('h2', '', t)); if (note) v.append(el('div', 'card', note)); };
-  head('Gemini conversation', (native.hasKey() ? 'On. ' : 'Off. ') + 'When on, your messages, recent chat, open tasks, decisions and related memories are sent to Google. On the free tier Google may use them to improve its products. Paid usage is not used that way.');
+  const s = state.settings, head = (t, note) => { v.append(el('h2', '', t)); if (note) v.append(el('div', 'note', note)); };
+  head('Conversation', (native.hasKey() ? 'Gemini is on. ' : 'Add a Gemini key so I can talk with you properly. ') + 'Your messages, recent chat, tasks, decisions and related memories are sent to Google. On the free tier Google may use them to improve its products.');
   const key = secret('Gemini API key');
   v.append(key, row(btn('Save key', () => { if (key.value.trim()) { native.setKey(key.value.trim()); render(); } }, 'primary'), btn('Turn off', () => { native.setKey(''); render(); })));
-  head('Daily briefing and voice');
+  head('Your morning', 'When should I send your daily briefing?');
   const time = el('input'); time.type = 'time'; time.value = s.briefing; time.onchange = () => { s.briefing = time.value; save(); };
-  v.append(time, row(btn(s.speak ? 'Spoken replies: on' : 'Spoken replies: off', () => { s.speak = !s.speak; save(); render(); })));
-  const status = native.telegramStatus();
-  head('Telegram', 'Status: ' + status + '\nMessages and reminders pass through Telegram servers. Create a bot with @BotFather and paste its token.');
+  v.append(time, row(btn(s.speak ? 'Spoken replies are on' : 'Spoken replies are off', () => { s.speak = !s.speak; save(); render(); })));
+  head('Telegram', 'Status: ' + native.telegramStatus() + '\nMessages and reminders pass through Telegram. Create a bot with @BotFather and paste its token.');
   const token = secret('Bot token');
-  v.append(token, row(btn('Connect', () => { if (token.value.trim()) { native.telegramConnect(token.value.trim()); render(); } }, 'primary'), btn('Disconnect', () => { native.telegramStop(); render(); }), btn('Refresh status', render)));
-  head('Encrypted backup', 'Use a passphrase of at least 8 characters. It cannot be recovered if you forget it.');
+  v.append(token, row(btn('Connect', () => { if (token.value.trim()) { native.telegramConnect(token.value.trim()); render(); } }, 'primary'), btn('Disconnect', () => { native.telegramStop(); render(); }), btn('Check status', render)));
+  head('Backup', 'Protected by your passphrase, at least 8 characters. I cannot recover it if you forget it.');
   const pass = secret('Backup passphrase');
   const go = fn => () => pass.value.length < 8 ? alert('Use at least 8 characters.') : fn(pass.value);
-  v.append(pass, row(btn('Export', go(p => native.exportData(p)), 'primary'), btn('Restore', go(p => native.importData(p)))));
+  v.append(pass, row(btn('Save backup', go(p => native.exportData(p)), 'primary'), btn('Restore backup', go(p => native.importData(p)))));
 }
 
+function greeting() { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 22 ? 'Good evening' : 'Up late?'; }
+let shown = 0;
 function render() {
-  const v = $('view'); v.textContent = '';
-  $('title').textContent = editing ? 'Edit' : tab;
+  const v = $('view'), keep = v.scrollTop, where = tab + editing; v.textContent = '';
+  const open = Brain.openTasks(state), today = open.filter(i => i.due && new Date(i.due).toDateString() === new Date().toDateString()).length;
+  $('title').textContent = editing ? 'Edit' : tab === 'Companion' ? greeting() : tab;
+  $('status').textContent = thinking ? 'Thinking' : tab !== 'Companion' || editing ? '' : today ? today + (today === 1 ? ' thing' : ' things') + ' for today' : open.length ? open.length + ' open, nothing due today' : 'Your day is clear';
+  document.body.className = thinking ? 'busy' : '';
   $('lang').textContent = state.settings.lang === 'am-ET' ? 'አማ' : 'EN';
   $('composer').style.display = tab === 'Companion' && !editing ? 'flex' : 'none';
-  [...$('nav').children].forEach(b => b.className = b.textContent === tab ? 'on' : '');
-  if (broken) v.append(el('div', 'card', 'Your saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.'));
+  [...$('nav').children].forEach(b => { const on = b.textContent === tab; b.className = on ? 'on' : ''; b.setAttribute('aria-current', on); });
+  if (broken) v.append(el('div', 'note', 'Your saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.'));
   if (editing) editor(v);
   else if (tab === 'Companion') {
-    if (!state.chat.length) v.append(el('div', 'empty', 'Try "Remind me to call Sara tomorrow at 3pm" or "Maybe I should start a newsletter".'));
-    state.chat.forEach(m => v.append(el('div', 'msg' + (m.role === 'user' ? ' me' : ''), m.text)));
+    if (!state.chat.length) {
+      const hero = el('div', 'hero'); hero.append(el('p', '', "What's on your mind? I'll keep track of it."));
+      ['Remind me to call Sara tomorrow at 3pm', 'I keep thinking about starting something new', 'What do I have today?'].forEach(t => hero.append(btn(t, () => { $('text').value = t; $('text').focus(); })));
+      v.append(hero);
+    }
+    state.chat.forEach((m, n) => v.append(el('div', 'msg ' + (m.role === 'user' ? 'me' : m.error ? 'them problem' : 'them') + (n >= shown ? ' new' : ''), m.text)));
+    shown = state.chat.length;
     const last = state.chat.length && state.items.find(i => i.id === state.chat[state.chat.length - 1].item);
     if (last) v.append(card(last));
-    if (thinking) v.append(el('div', 'msg', 'Thinking…'));
-    if (retry) v.append(btn('Try again', retry));
+    if (retry) v.append(btn('Try again', retry, 'primary'));
     v.scrollTop = v.scrollHeight;
   } else if (tab === 'Memory') {
-    const q = el('input'); q.placeholder = 'Search your memory'; q.value = query;
-    const out = el('div'); out.style.marginTop = '12px';
-    const draw = () => { out.textContent = ''; list(out, query ? Brain.search(state, query, 30) : state.items.slice(-50).reverse(), 'Nothing here yet.'); };
+    const q = el('input'); q.placeholder = 'Search everything you told me'; q.value = query; q.setAttribute('aria-label', 'Search memory');
+    const out = el('div');
+    const draw = () => { out.textContent = ''; list(out, query ? Brain.search(state, query, 30) : state.items.slice(-50).reverse(), query ? 'Nothing matches that. Try one word.' : 'Tell me something in Companion and it will appear here.'); };
     q.oninput = () => { query = q.value; draw(); };
     v.append(q, out); draw();
   } else if (tab === 'Life') {
-    const open = state.items.filter(i => (i.kind === 'task' || i.kind === 'event') && i.status === 'open').sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
-    v.append(el('h2', '', 'Open')); list(v, open, 'Nothing open.');
-    v.append(el('h2', '', 'Phone calendar, next 7 days'));
+    v.append(el('h2', '', 'To do')); list(v, open, 'Nothing waiting on you.');
+    v.append(el('h2', '', 'Calendar this week'));
     const cal = JSON.parse(native.calendar());
     if (cal === null) v.append(btn('Show my calendar', () => native.allowCalendar()));
-    else if (!cal.length) v.append(el('div', 'card', 'No events.'));
-    else cal.forEach(e => { const c = el('div', 'card', e.title); c.append(el('small', '', e.allDay ? new Date(e.at).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'}) + ', all day' : Brain.when(e.at, true))); v.append(c); });
+    else if (!cal.length) v.append(el('div', 'note', 'No events in the next 7 days.'));
+    else cal.forEach(e => { const c = el('div', 'card'), t = el('div', 'top'), b = el('div', 'body'); b.append(el('span', '', e.title), el('span', 'meta', e.allDay ? new Date(e.at).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'}) + ', all day' : Brain.friendly(e.at, true, Date.now()))); t.append(b); c.append(t); v.append(c); });
     if (state.projects.length) v.append(el('h2', '', 'Projects'));
-    state.projects.forEach(p => { const c = el('div', 'card', p.name); c.append(el('small', '', state.items.filter(i => i.project === p.id).length + ' filed')); c.onclick = () => { query = p.name; tab = 'Memory'; render(); }; v.append(c); });
+    state.projects.forEach(p => { const c = el('div', 'card'), t = el('div', 'top'), b = btn('', () => { query = p.name; tab = 'Memory'; render(); }, 'body'); const n = state.items.filter(i => i.project === p.id).length; b.append(el('span', '', p.name), el('span', 'meta', n + (n === 1 ? ' thing filed' : ' things filed'))); t.append(b); c.append(t); v.append(c); });
     const dec = state.items.filter(i => i.kind === 'decision').reverse();
     if (dec.length) { v.append(el('h2', '', 'Decisions')); list(v, dec, ''); }
   } else if (tab === 'Insights') {
     const ins = Brain.insights(state, Date.now());
-    if (!ins.length) v.append(el('div', 'empty', 'All clear. Insights appear as you use the app.'));
+    if (!ins.length) v.append(el('div', 'empty', "Nothing needs your attention. I'll speak up when something slips."));
     ins.forEach(g => { v.append(el('h2', '', g.title)); g.items.forEach(i => v.append(card(i))); });
   } else {
     settings(v);
   }
+  if (tab !== 'Companion' && where === render.where) v.scrollTop = keep;
+  render.where = where;
 }
-TABS.forEach(t => $('nav').append(btn(t, () => { tab = t; editing = null; render(); })));
+TABS.forEach(t => { const b = btn('', () => { tab = t; editing = null; expanded = null; render(); }), i = el('span'); i.append(icon(t)); b.append(i, t); $('nav').append(b); });
 $('composer').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; send(t); };
 $('mic').onclick = () => native.voice(state.settings.lang);
 $('lang').onclick = () => { state.settings.lang = state.settings.lang === 'am-ET' ? 'en-US' : 'am-ET'; save(); render(); };

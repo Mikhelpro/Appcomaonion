@@ -143,6 +143,13 @@ function cleanTitle(s) {
   return s.replace(/ ?(አስታውሰኝ|እንዳልረሳ)[።.!]*/, '').replace(/^(please |can you |could you )?(remind me (to |that |about )?|don't (let me )?forget (to )?|remember to |todo\s*:?\s*|task\s*:\s*|idea\s*:\s*)/i, '').trim() || s;
 }
 
+/* "call Sara tomorrow at 3pm" reads as "Call Sara": the time is shown underneath. */
+const WHEN_WORDS = /\s*\b(?:(?:on |next |this )?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)|day after tomorrow|tomorrow|today|tonight|next week|in (?:\d+|an?) (?:minute|min|hour|day|week)s?|at \d{1,2}(?::\d{2})? ?(?:am|pm)?|\d{1,2}(?::\d{2})? ?(?:am|pm)|(?:on )?\d{1,2}(?:st|nd|rd|th)? (?:january|february|march|april|may|june|july|august|september|october|november|december))(?![\w'])/gi;
+function shortTitle(title) {
+  const t = title.replace(WHEN_WORDS, '').trim() || title;
+  return t[0].toUpperCase() + t.slice(1);
+}
+
 function search(state, query, limit) {
   const q = [...new Set(tokens(query))];
   if (!q.length) return [];
@@ -158,6 +165,7 @@ function search(state, query, limit) {
 
 function addItem(state, text, info, now) {
   const item = {id: ++state.seq, kind: info.kind, text, title: cleanTitle(text), created: now, due: info.due, timed: info.timed, status: 'open', project: null, snoozed: 0};
+  if (item.due !== null && !ETHIOPIC.test(text)) item.title = shortTitle(item.title);
   const low = text.toLowerCase();
   const p = state.projects.find(p => new RegExp('(^|[^\\p{L}\\p{N}])' + p.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}\\p{N}])', 'u').test(low));
   if (p) item.project = p.id;
@@ -166,6 +174,14 @@ function addItem(state, text, info, now) {
 }
 
 const when = (ms, timed) => new Date(ms).toLocaleString('en-GB', Object.assign({weekday: 'short', day: 'numeric', month: 'short'}, timed ? {hour: '2-digit', minute: '2-digit'} : {}));
+
+/* "today at 15:00", "tomorrow", "Mon 4 Jan" */
+function friendly(ms, timed, now) {
+  const day = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const diff = Math.round((day(ms) - day(now)) / DAY);
+  const date = diff === 0 ? 'today' : diff === 1 ? 'tomorrow' : diff === -1 ? 'yesterday' : when(ms, false);
+  return date + (timed ? ' at ' + new Date(ms).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}) : '');
+}
 
 /* One user message in, one reply out. Mutates state. */
 function handle(state, text, now) {
@@ -200,9 +216,15 @@ function handle(state, text, now) {
     info.kind = 'note';
   }
   const item = addItem(state, text, info, now);
-  const label = {task: 'Task', event: 'Event', decision: 'Decision logged', idea: 'Idea saved', thought: 'Saved as a thought, not a commitment', note: 'Noted'}[item.kind];
-  let reply = label + (item.kind === 'task' || item.kind === 'event' ? ': ' + item.title + (item.due ? '\n' + when(item.due, item.timed) : '\nNo date yet.') : '.');
-  if (item.kind === 'decision') reply += '\nWhat would make this the wrong call? I\'ll bring it back in two weeks.';
+  const due = item.due ? friendly(item.due, item.timed, now) : '';
+  let reply = {
+    task: 'Got it. "' + item.title + '" is on your list' + (due ? ', due ' + due + '.' : '. When would you like to do it?'),
+    event: 'Saved: "' + item.title + '"' + (due ? ', ' + due : '') + '.',
+    decision: "That's a real decision, so I've logged it. What would make it the wrong call? I'll ask you again in two weeks.",
+    idea: "I like having that one written down. I've saved it with your ideas.",
+    thought: "I'll keep that as a thought, not a to-do. What's behind it?",
+    note: "Got it. I'll remember that."
+  }[item.kind];
   if (item.kind === 'task' && item.due) {
     const same = state.items.filter(i => i.kind === 'task' && i.status === 'open' && i.due && new Date(i.due).toDateString() === new Date(item.due).toDateString());
     if (same.length >= 5) reply += '\nThat makes ' + same.length + ' tasks that day. Which one can move?';
@@ -299,6 +321,6 @@ function restore(json) {
   return s;
 }
 
-const api = {empty, parseDue, classify, handle, search, insights, reminders, context, restore, when, briefing, edit, telegram, openTasks, ETHIOPIC};
+const api = {empty, parseDue, classify, handle, search, insights, reminders, context, restore, when, friendly, briefing, edit, telegram, openTasks, ETHIOPIC};
 if (typeof module !== 'undefined') module.exports = api; else root.Brain = api;
 })(this);
